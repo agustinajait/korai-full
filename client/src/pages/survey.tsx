@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
@@ -374,6 +374,15 @@ export default function Survey() {
   const [diagnosticType, setDiagnosticType] = useState<string | null>(null);
   const [postStep, setPostStep] = useState<1 | 2 | 3>(1);
 
+  // Chat UX state
+  const [chatMessages, setChatMessages] = useState<Array<{
+    id: string; type: 'bot' | 'user'; text: string;
+    dimName?: string; dimEmoji?: string;
+  }>>([]);
+  const [isTyping, setIsTyping] = useState(false);
+  const [chatReady, setChatReady] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
   // ─── Estado profundización ────────────────────────────────────────────────────
   const [showProfundizacion, setShowProfundizacion] = useState(false);
   const [profundizacionDims, setProfundizacionDims] = useState<string[]>([]);
@@ -401,6 +410,32 @@ export default function Survey() {
   useEffect(() => {
     if (!context.city && !hasSavedAnswers) setLocation("/");
   }, [context, setLocation]);
+
+  // Add bot bubble when indicator changes
+  useEffect(() => {
+    if (!currentIndicator || showCommentScreen || showResultsScreen || showProfundizacion) return;
+    setIsTyping(true);
+    setChatReady(false);
+    const delay = chatMessages.length === 0 ? 500 : 900;
+    const t = setTimeout(() => {
+      setIsTyping(false);
+      const dim = INSTRUMENT.dimensions.find(d => d.id === currentIndicator.dimension);
+      setChatMessages(prev => [...prev, {
+        id: `bot-${currentIdx}-${currentIndicator.id}`,
+        type: 'bot',
+        text: currentIndicator.label,
+        dimName: dim?.name,
+        dimEmoji: dim?.emoji,
+      }]);
+      setTimeout(() => setChatReady(true), 350);
+    }, delay);
+    return () => clearTimeout(t);
+  }, [currentIdx, showCommentScreen, showResultsScreen, showProfundizacion]);
+
+  // Auto-scroll chat
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [chatMessages, isTyping]);
 
   const currentIndicator = indicators[currentIdx];
   const dimension = INSTRUMENT.dimensions.find(d => d.id === currentIndicator?.dimension);
@@ -794,6 +829,22 @@ export default function Survey() {
     );
   }
 
+  const handleAnswerChat = (value: "rojo" | "amarillo" | "verde") => {
+    if (!chatReady) return;
+    setChatReady(false);
+    const labels = {
+      verde: '✅ Estoy bien en esto',
+      amarillo: '⚠️ Más o menos',
+      rojo: '😔 Me está costando',
+    };
+    setChatMessages(prev => [...prev, {
+      id: `user-${currentIdx}`,
+      type: 'user',
+      text: labels[value],
+    }]);
+    handleAnswer(value);
+  };
+
   // ─── pantalla anterior (reemplazada - NO BORRAR el bloque if original) ───
   if (false && showResultsScreen && results) {
     return (
@@ -891,137 +942,163 @@ export default function Survey() {
 
   if (!currentIndicator && !showCommentScreen) return null;
 
+  const pct = Math.round(((currentIdx) / indicators.length) * 100);
+  const dimActualInfo = INSTRUMENT.dimensions.find(d => d.id === currentIndicator?.dimension);
+
   return (
-    <div className="min-h-screen pt-20 pb-10 px-4 flex flex-col items-center max-w-xl mx-auto bg-[#F4F0FF]">
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#F0F4F8', maxWidth: '520px', margin: '0 auto', position: 'relative' }}>
+
+      {/* Level-up toast */}
       <AnimatePresence>
         {showLevelUp.show && (
           <motion.div
-            initial={{ opacity: 0, y: -50, scale: 0.8 }}
+            initial={{ opacity: 0, y: -40, scale: 0.85 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            className="fixed top-24 left-0 right-0 mx-auto w-max z-50 pointer-events-none"
+            exit={{ opacity: 0, scale: 0.85 }}
+            style={{ position: 'fixed', top: '80px', left: 0, right: 0, display: 'flex', justifyContent: 'center', zIndex: 50, pointerEvents: 'none' }}
           >
-            <div className="bg-gradient-to-r from-primary to-blue-600 text-[#1E1040] px-6 py-3 rounded-full font-bold shadow-2xl flex items-center gap-2 text-lg">
-              <span>⭐</span> Nivel Completado: {showLevelUp.dimension}
+            <div style={{ background: 'linear-gradient(90deg, #1A6B5E, #22A97A)', color: '#fff', padding: '10px 24px', borderRadius: '999px', fontWeight: 700, fontSize: '15px', boxShadow: '0 8px 24px rgba(26,107,94,0.4)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              ⭐ ¡Listo! {showLevelUp.dimension} completado
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {!showCommentScreen ? (
-        <>
-          <ProgressHeader
-            currentStep={currentIdx + 1}
-            totalSteps={indicators.length}
-            currentDimensionId={currentIndicator.dimension}
-          />
-
-          <motion.div
-            key={currentIdx}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            className="w-full space-y-6 mt-4"
-          >
-            <div className="space-y-2">
-               <span className="text-xs font-bold text-[#5B21B6] uppercase tracking-widest bg-primary/10 px-2 py-1 rounded">
-                 {dimension?.name}
-               </span>
-               <h2 className="text-3xl font-display font-bold leading-tight text-[#1E1040]">
-                 {currentIndicator.label}
-               </h2>
-               <p className="text-[#6B5FA0] text-lg">
-                 Selecciona la opción que mejor represente tu situación.
-               </p>
+      {/* Header */}
+      <div style={{ background: '#1A6B5E', color: '#fff', padding: '14px 16px 10px', flexShrink: 0, boxShadow: '0 2px 8px rgba(0,0,0,0.15)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+          <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '14px', flexShrink: 0 }}>K</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 700, fontSize: '15px' }}>Korai · Diagnóstico</div>
+            <div style={{ fontSize: '12px', opacity: 0.75, display: 'flex', alignItems: 'center', gap: '5px' }}>
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#5FE0C0', display: 'inline-block' }} />
+              {showCommentScreen ? 'Último paso' : `${dimActualInfo?.emoji} ${dimActualInfo?.name}`}
             </div>
-
-            <div className="grid gap-4 mt-8">
-              <TrafficLightButton
-                color="verde"
-                onClick={() => handleAnswer("verde")}
-                selected={answers[currentIndicator.id] === "verde"}
-              />
-              <TrafficLightButton
-                color="amarillo"
-                onClick={() => handleAnswer("amarillo")}
-                selected={answers[currentIndicator.id] === "amarillo"}
-              />
-              <TrafficLightButton
-                color="rojo"
-                onClick={() => handleAnswer("rojo")}
-                selected={answers[currentIndicator.id] === "rojo"}
-              />
-            </div>
-
-            <div className="flex justify-between items-center mt-8 pt-4 border-t border-[#EDE9FE]">
-              <Button
-                variant="ghost"
-                onClick={() => setCurrentIdx(Math.max(0, currentIdx - 1))}
-                disabled={currentIdx === 0}
-                className="text-[#6B5FA0] hover:text-[#1E1040]"
-              >
-                Anterior
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() => setCurrentIdx(Math.min(indicators.length - 1, currentIdx + 1))}
-                disabled={currentIdx === indicators.length - 1 || !answers[currentIndicator.id]}
-                className="text-[#6B5FA0] hover:text-[#1E1040]"
-              >
-                Siguiente
-              </Button>
-            </div>
-          </motion.div>
-        </>
-      ) : (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="w-full space-y-8 mt-8"
-        >
-          <div className="text-center space-y-2">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 text-green-700 mb-4">
-              <motion.span
-                initial={{ rotate: -45, scale: 0 }}
-                animate={{ rotate: 0, scale: 1 }}
-                className="text-3xl"
-              >
-                🎉
-              </motion.span>
-            </div>
-            <h2 className="text-3xl font-display font-bold text-[#1E1040]">¡Diagnóstico completado!</h2>
-            <p className="text-[#6B5FA0]">
-              Antes de terminar, ¿quieres dejar algún comentario adicional sobre tu barrio?
-            </p>
           </div>
+          <div style={{ fontSize: '12px', opacity: 0.65 }}>{currentIdx}/{indicators.length}</div>
+        </div>
+        <div style={{ height: '4px', background: 'rgba(255,255,255,0.2)', borderRadius: '2px', overflow: 'hidden' }}>
+          <div style={{ height: '100%', background: '#5FE0C0', borderRadius: '2px', width: `${showCommentScreen ? 100 : pct}%`, transition: 'width 0.5s ease' }} />
+        </div>
+      </div>
 
-          <GlassCard className="p-6">
+      {/* Messages area */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+
+        {!showCommentScreen ? (
+          <>
+            {chatMessages.map((msg) => (
+              <motion.div
+                key={msg.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+                style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', alignSelf: msg.type === 'bot' ? 'flex-start' : 'flex-end', flexDirection: msg.type === 'user' ? 'row-reverse' : 'row', maxWidth: '85%' }}
+              >
+                {msg.type === 'bot' && (
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#1A6B5E', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '11px', color: '#fff', flexShrink: 0, marginBottom: '2px' }}>K</div>
+                )}
+                <div>
+                  {msg.dimName && msg.type === 'bot' && (
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: '#D1FAE5', color: '#065F46', borderRadius: '20px', padding: '3px 10px', fontSize: '11px', fontWeight: 700, marginBottom: '5px' }}>
+                      {msg.dimEmoji} {msg.dimName}
+                    </div>
+                  )}
+                  <div style={{
+                    background: msg.type === 'bot' ? '#FFFFFF' : '#1A6B5E',
+                    color: msg.type === 'bot' ? '#1C2B2A' : '#fff',
+                    padding: '10px 14px',
+                    borderRadius: msg.type === 'bot' ? '18px 18px 18px 4px' : '18px 18px 4px 18px',
+                    fontSize: '15px',
+                    lineHeight: 1.5,
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
+                  }}>
+                    {msg.text}
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+
+            {isTyping && (
+              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', alignSelf: 'flex-start' }}>
+                <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#1A6B5E', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '11px', color: '#fff', flexShrink: 0 }}>K</div>
+                <div style={{ background: '#fff', borderRadius: '18px 18px 18px 4px', padding: '12px 16px', display: 'flex', gap: '5px', alignItems: 'center', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
+                  {[0, 0.15, 0.3].map((delay, i) => (
+                    <motion.div key={i} style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#6B8683' }}
+                      animate={{ y: [0, -5, 0] }} transition={{ duration: 0.9, repeat: Infinity, delay }} />
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </>
+        ) : (
+          /* Comment screen as chat bubble */
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', maxWidth: '85%' }}>
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#1A6B5E', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '11px', color: '#fff', flexShrink: 0 }}>K</div>
+              <div style={{ background: '#fff', padding: '10px 14px', borderRadius: '18px 18px 18px 4px', fontSize: '15px', lineHeight: 1.5, boxShadow: '0 1px 3px rgba(0,0,0,0.08)', color: '#1C2B2A' }}>
+                🎉 ¡Diagnóstico completado! Antes de cerrar, ¿querés dejarnos algún comentario sobre tu barrio? (opcional)
+              </div>
+            </div>
             <Textarea
-              placeholder="Escribe aquí tus observaciones, reclamos o sugerencias..."
-              className="min-h-[150px] bg-black/20 border-[#DDD6FE] text-lg resize-none focus:ring-primary/50"
+              placeholder="Contanos lo que quieras: necesidades, reclamos, sugerencias..."
+              style={{ minHeight: '120px', border: '1.5px solid #D1E8E4', borderRadius: '14px', padding: '12px', fontSize: '15px', resize: 'none', background: '#fff', color: '#1C2B2A', outline: 'none' }}
               value={comment}
               onChange={e => setComment(e.target.value)}
             />
-          </GlassCard>
+            {submitError && (
+              <div style={{ color: '#DC2626', fontSize: '13px', background: '#FEF2F2', border: '1px solid #FCA5A5', borderRadius: '10px', padding: '10px 14px' }}>
+                {submitError}
+              </div>
+            )}
+          </motion.div>
+        )}
 
-          {submitError && (
-            <div className="text-red-600 text-sm text-center bg-red-50 border border-red-500/20 rounded-xl px-4 py-3">
-              {submitError}
-            </div>
-          )}
+        <div ref={messagesEndRef} />
+      </div>
 
+      {/* Answer buttons */}
+      {!showCommentScreen && chatReady && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          style={{ background: '#fff', borderTop: '1px solid #E2ECEA', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: '8px', flexShrink: 0 }}
+        >
+          {([
+            { value: 'rojo' as const, label: 'Me está costando mucho', sub: 'Situación difícil o urgente', border: '#FF4E4E', bg: '#FFF0F0', dot: '#FF4E4E' },
+            { value: 'amarillo' as const, label: 'Estoy más o menos', sub: 'Puede mejorar con apoyo', border: '#F5A623', bg: '#FFFBF0', dot: '#F5A623' },
+            { value: 'verde' as const, label: 'Estoy bien en esto', sub: 'Sin problemas por ahora', border: '#22A97A', bg: '#F0FDF7', dot: '#22A97A' },
+          ]).map(opt => (
+            <button key={opt.value} onClick={() => handleAnswerChat(opt.value)}
+              style={{ display: 'flex', alignItems: 'center', gap: '10px', background: opt.bg, border: `1.5px solid ${opt.border}`, borderRadius: '14px', padding: '11px 14px', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', transition: 'transform 0.15s ease' }}
+              onMouseEnter={e => (e.currentTarget.style.transform = 'translateX(4px)')}
+              onMouseLeave={e => (e.currentTarget.style.transform = 'translateX(0)')}
+            >
+              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: opt.dot, flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: '14px', fontWeight: 600, color: '#1C2B2A' }}>{opt.label}</div>
+                <div style={{ fontSize: '12px', color: '#6B8683', marginTop: '1px' }}>{opt.sub}</div>
+              </div>
+            </button>
+          ))}
+        </motion.div>
+      )}
+
+      {/* Comment submit button */}
+      {showCommentScreen && (
+        <div style={{ padding: '12px 16px', background: '#fff', borderTop: '1px solid #E2ECEA', flexShrink: 0 }}>
           <Button
             onClick={handleAfterComment}
             disabled={isPending}
-            className="w-full h-14 text-lg font-bold rounded-xl bg-[#5B21B6] hover:to-primary shadow-lg shadow-primary/25"
+            style={{ width: '100%', height: '48px', fontSize: '15px', fontWeight: 700, borderRadius: '14px', background: '#1A6B5E', color: '#fff', border: 'none', cursor: isPending ? 'wait' : 'pointer' }}
           >
             {isPending ? (
               <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Guardando...</>
             ) : (
-              <>Ver Resultados <ArrowRight className="ml-2 h-5 w-5" /></>
+              <>Ver mi diagnóstico →</>
             )}
           </Button>
-        </motion.div>
+        </div>
       )}
     </div>
   );
