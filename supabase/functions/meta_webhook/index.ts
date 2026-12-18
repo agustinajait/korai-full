@@ -130,7 +130,7 @@ Nunca uses la palabra "diagnóstico" como si fuera médico; es un "diagnóstico 
 
 async function buscarUsuarioPorTelefono(telefono: string) {
   const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/responses?campaign_id=eq.${CAMPAIGN_ID}&order=submitted_at.desc`,
+    `${SUPABASE_URL}/rest/v1/responses?order=submitted_at.desc&limit=500`,
     { headers: { "apikey": SUPABASE_SERVICE_KEY, "Authorization": `Bearer ${SUPABASE_SERVICE_KEY}` } }
   );
   const responses = await res.json();
