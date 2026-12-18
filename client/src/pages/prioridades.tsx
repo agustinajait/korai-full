@@ -14,7 +14,7 @@ const RECURSOS_EXTRA: Record<string, { nombre: string; descripcion: string; url?
     { nombre: "Becas Progresar", descripcion: "Apoyo economico para seguir estudiando.", url: "https://www.argentina.gob.ar/educacion/progresar", accion: "Ver si califico" },
   ],
   salud: [
-    { nombre: "CeSAC - Centro de Salud gratuito", descripcion: "Atencion medica gratuita cerca de tu casa.", url: "https://buenosaires.gob.ar/salud/centros-de-salud-y-hospitales", telefono: "0800-222-5462", accion: "Encontrar el mas cercano" },
+    { nombre: "Centro de Salud / Hospital gratuito", descripcion: "Atencion medica gratuita cerca de tu casa.", url: "https://www.gba.gob.ar/salud/centros_de_salud", telefono: "0800-222-5462", accion: "Encontrar el mas cercano" },
     { nombre: "Programa SUMAR", descripcion: "Cobertura de salud gratuita si no tenes obra social.", url: "https://www.argentina.gob.ar/salud/sumar", accion: "Inscribirme gratis" },
   ],
   vivienda: [

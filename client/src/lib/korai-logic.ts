@@ -60,7 +60,7 @@ const ACCIONES_CORTO: Record<string, string[]> = {
     "Buscar becas disponibles (Progresar, FinEs).",
   ],
   salud: [
-    "Acercarme al CeSAC de mi barrio esta semana.",
+    "Acercarme al centro de salud u hospital de mi barrio esta semana.",
     "Verificar mi calendario de vacunaciÃ³n y completar las pendientes.",
     "Consultar sobre el Programa SUMAR si no tengo obra social.",
   ],
@@ -80,7 +80,7 @@ const METAS_CORTO: Record<string, string> = {
   empleo:    "Registrarme en el CIL y TrabajoBA esta semana.",
   prevision: "Consultar en ANSES sobre programas disponibles y armar un presupuesto.",
   educacion: "Inscribirme en 1 curso o taller gratuito disponible en mi zona.",
-  salud:     "Acercarme al CeSAC de mi barrio para un chequeo preventivo.",
+  salud:     "Acercarme al centro de salud u hospital de mi barrio para un chequeo preventivo.",
   vivienda:  "Hacer 1 reclamo formal sobre la necesidad mÃ¡s urgente en mi hogar.",
   red:       "Asistir a 1 actividad comunitaria o cultural este mes.",
 };

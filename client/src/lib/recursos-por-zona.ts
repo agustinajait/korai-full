@@ -90,6 +90,26 @@ const RECURSOS_SAN_ISIDRO: RecursosPorDimension = {
   ],
 };
 
+const RECURSOS_MALVINAS: RecursosPorDimension = {
+  empleo: [
+    { nombre: "Portal de Empleo Malvinas", descripcion: "CV online y busqueda de trabajo municipal.", url: "https://www2.malvinasargentinas.gob.ar/app-laboral/", accion: "Cargar mi CV gratis", local: true },
+    { nombre: "Direccion de Empleo Malvinas", descripcion: "Pres. Peron 4276, 2° piso. Lun-Vie 8-16 hs. WhatsApp: 11-3371-8039", telefono: "4660-9000", accion: "Consultar programas", local: true },
+  ],
+  salud: [
+    { nombre: "Hospitales municipales Malvinas", descripcion: "Hospital Polo Sanitario, Hospital Abete, Hospital Pediatrico Zin y mas. Todos gratuitos y 24 hs.", url: "https://malvinasargentinas.gob.ar/hospitales", telefono: "4660-9000", accion: "Ver hospitales cercanos", local: true },
+  ],
+  educacion: [
+    { nombre: "Aula Virtual Malvinas", descripcion: "Cursos gratuitos: administracion, herramientas digitales, habilidades socioemocionales y mas.", url: "https://aula.malvinasargentinas.gob.ar", telefono: "4660-9000 int 1559", accion: "Ver cursos gratuitos", local: true },
+  ],
+  vivienda: [
+    { nombre: "Atencion al Vecino Malvinas", descripcion: "Consultas sobre tramites, servicios y asistencia social municipal.", url: "https://malvinasargentinas.gob.ar/tramites", telefono: "4660-9000", accion: "Consultar tramites", local: true },
+  ],
+  ingresos: [],
+  red: [
+    { nombre: "Malvi — WhatsApp municipal", descripcion: "Asistente oficial del municipio de Malvinas Argentinas.", telefono: "11-7120-8888", accion: "Escribir a Malvi", local: true },
+  ],
+};
+
 // ─── Mapa de barrios a municipio ──────────────────────────────────────────────
 const BARRIO_A_MUNICIPIO: Record<string, string> = {
   // Vicente López
@@ -106,11 +126,18 @@ const BARRIO_A_MUNICIPIO: Record<string, string> = {
   "Martínez": "san_isidro",
   "San Isidro": "san_isidro",
   "Villa Adelina": "san_isidro",
+  // Malvinas Argentinas
+  "Malvinas Argentinas": "malvinas",
+  "Grand Bourg": "malvinas",
+  "Ingeniero Pablo Nogués": "malvinas",
+  "Los Polvorines": "malvinas",
+  "Tierras Altas": "malvinas",
 };
 
 const RECURSOS_POR_MUNICIPIO: Record<string, RecursosPorDimension> = {
   vicente_lopez: RECURSOS_VICENTE_LOPEZ,
   san_isidro: RECURSOS_SAN_ISIDRO,
+  malvinas: RECURSOS_MALVINAS,
 };
 
 // ─── Función principal ────────────────────────────────────────────────────────
@@ -129,6 +156,7 @@ export function getMunicipioDeBarrio(barrio: string): string | null {
   const nombres: Record<string, string> = {
     vicente_lopez: "Vicente López",
     san_isidro: "San Isidro",
+    malvinas: "Malvinas Argentinas",
   };
   return nombres[municipio] || null;
 }
