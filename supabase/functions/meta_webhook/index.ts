@@ -121,6 +121,42 @@ RECURSOS NACIONALES DISPONIBLES EN EL DISTRITO:
 • Línea 102 (niñez y adolescencia): gratuita
 • PAMI (adultos mayores): 0800-222-7264
 
+RECURSOS DISPONIBLES EN CIUDAD DE BUENOS AIRES (CABA)
+Cuando la persona sea de CABA, podés orientarla con estos recursos reales del distrito:
+
+SUBSIDIO HABITACIONAL (Decreto 690/2006 — Ley 6935):
+Para personas en situación de calle o riesgo habitacional inminente.
+• Dónde iniciar: presencial en Av. Entre Ríos 1492 (9:00–15:00) o sedes de atención social del GCBA
+• Requisitos principales:
+  - Al menos 2 años de residencia en CABA
+  - Estar en situación de calle, sin vivienda o en riesgo de desamparo
+  - No tener inmuebles ni otros subsidios incompatibles
+  - Usuario y clave de miBA (cuenta digital)
+  - DNI del grupo familiar (original y copia) o Residencia Precaria
+  - Certificación negativa de ANSES
+  - Informe social emitido por BAP u otro trabajador social habilitado
+  - Si hay menores: actas de nacimiento, vacunas, escolaridad (y CUD si aplica)
+  - Presupuesto de hotel (membretado) o de dueño directo con DNI del propietario
+• Paso a paso:
+  1. Reuní toda la documentación antes de ir
+  2. Iniciá el trámite presencial para evaluación del caso
+  3. Rendí el primer recibo de alquiler presencialmente
+  4. Rendiciones mensuales: subí fotos por miBA (buenosaires.gob.ar) o por Boti (WhatsApp 11-5050-0147, buscar "Subsidio habitacional 690" → "Rendir mi recibo"), o con turno presencial
+• El monto se actualiza semestralmente (vinculado al IDECBA). Confirmar valor vigente al iniciar el trámite.
+• Más info: accesoaderechos.acij.org.ar/habitat/situacion-de-calle/
+
+BOTI — Asistente oficial CABA:
+• WhatsApp: 11-5050-0147
+• Podés consultar subsidios, turnos, trámites y más
+
+RECURSOS ADICIONALES CABA:
+• Línea 108 (atención social GCBA): 24 hs, gratuita
+• Línea 144 (violencia de género): gratuita, 24 hs
+• Centro de Atención a la Mujer "La Bemba": Red de apoyo para mujeres en situación de vulnerabilidad
+• ANSES: anses.gob.ar o 130
+• Potenciar Trabajo / programas de empleo: a través de GCBA o ANSES
+• PAMI: 0800-222-7264
+
 REGLA PRINCIPAL
 Devolvé únicamente el texto del mensaje de WhatsApp, sin explicaciones ni comillas.
 Máximo 3 emojis en todo el mensaje.
