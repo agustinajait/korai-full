@@ -663,155 +663,197 @@ export default function Survey() {
     const nombre = ctx.nombre || "";
     const esOportunai = (() => { try { return !!JSON.parse(localStorage.getItem("korai_oportunai_join_v1") || "null")?.oportunai_user_id; } catch { return false; } })();
 
-    // Ordenar dimensiones: rojas → amarillas → verdes
     const dimsOrdenadas = [...INSTRUMENT.dimensions].sort((a, b) => {
       const orden = { rojo: 0, amarillo: 1, verde: 2 };
       return (orden[results.perDim[a.id]?.color] ?? 2) - (orden[results.perDim[b.id]?.color] ?? 2);
     });
 
-    // Primera acción concreta (primera dimensión urgente o de atención)
     const plan = JSON.parse(localStorage.getItem("korai_user_plan_v1") || "[]");
     const primeraAccion = plan.find(p => p.nivelColor === "rojo") || plan.find(p => p.nivelColor === "amarillo") || plan[0];
 
-    const S = {
-      screen: { minHeight: "100vh", background: "#0F0A2E", display: "flex", flexDirection: "column" as const, fontFamily: "'DM Sans', system-ui, sans-serif" },
-      progressBar: { height: "3px", background: "rgba(255,255,255,0.08)", margin: "12px 24px 0" },
-      progressFill: (pct: number) => ({ height: "100%", background: "#C4B5FD", borderRadius: "2px", width: `${pct}%` }),
-      header: { padding: "24px 24px 0" },
-      greeting: { fontFamily: "'Outfit', system-ui, sans-serif", fontSize: "22px", fontWeight: 800, color: "#F0EEFF", lineHeight: 1.2, marginBottom: "6px" },
-      subtext: { fontSize: "13px", color: "#9B8EC4", lineHeight: 1.5, margin: 0 },
-      dimCard: (color: string) => ({
-        background: color === "rojo" ? "rgba(239,68,68,0.08)" : color === "amarillo" ? "rgba(245,158,11,0.08)" : "rgba(16,185,129,0.06)",
-        border: `1px solid ${color === "rojo" ? "rgba(239,68,68,0.2)" : color === "amarillo" ? "rgba(245,158,11,0.2)" : "rgba(16,185,129,0.15)"}`,
-        borderRadius: "16px", padding: "14px 16px", display: "flex", alignItems: "center", gap: "12px",
+    const nRojo = Object.values(results.perDim).filter(d => d.color === "rojo").length;
+    const nAmarillo = Object.values(results.perDim).filter(d => d.color === "amarillo").length;
+    const nVerde = Object.values(results.perDim).filter(d => d.color === "verde").length;
+
+    const R = {
+      screen: { minHeight: "100vh", background: "#0A1A18", display: "flex", flexDirection: "column" as const, fontFamily: "system-ui, sans-serif", overflowX: "hidden" as const },
+      track: { height: "3px", background: "rgba(255,255,255,0.08)", margin: "14px 20px 0" },
+      fill: (p: number) => ({ height: "100%", background: "#5FE0C0", borderRadius: "2px", width: `${p}%`, transition: "width 0.6s ease" }),
+      title: { fontSize: "22px", fontWeight: 800, color: "#E8F5F3", lineHeight: 1.25 },
+      sub: { fontSize: "13px", color: "#6BA8A0", lineHeight: 1.5, marginTop: "6px" },
+      pill: (c: string) => ({ display: "inline-flex", alignItems: "center", gap: "5px", padding: "4px 12px", borderRadius: "999px", fontSize: "13px", fontWeight: 700,
+        background: c === "rojo" ? "rgba(239,68,68,0.15)" : c === "amarillo" ? "rgba(245,158,11,0.15)" : "rgba(34,169,122,0.15)",
+        color: c === "rojo" ? "#FCA5A5" : c === "amarillo" ? "#FCD34D" : "#5FE0C0",
+        border: `1px solid ${c === "rojo" ? "rgba(239,68,68,0.3)" : c === "amarillo" ? "rgba(245,158,11,0.3)" : "rgba(34,169,122,0.3)"}`,
       }),
-      badge: (color: string) => ({
-        fontSize: "10px", fontWeight: 800, letterSpacing: "0.05em", padding: "3px 10px", borderRadius: "20px", flexShrink: 0,
-        background: color === "rojo" ? "rgba(239,68,68,0.15)" : color === "amarillo" ? "rgba(245,158,11,0.15)" : "rgba(16,185,129,0.15)",
-        color: color === "rojo" ? "#FCA5A5" : color === "amarillo" ? "#FCD34D" : "#6EE7B7",
+      card: (c: string) => ({
+        background: c === "rojo" ? "rgba(239,68,68,0.07)" : c === "amarillo" ? "rgba(245,158,11,0.07)" : "rgba(34,169,122,0.05)",
+        border: `1px solid ${c === "rojo" ? "rgba(239,68,68,0.18)" : c === "amarillo" ? "rgba(245,158,11,0.18)" : "rgba(34,169,122,0.12)"}`,
+        borderRadius: "16px", padding: "13px 15px", display: "flex", alignItems: "center", gap: "12px",
       }),
-      btnPrimary: { width: "100%", padding: "16px", background: "#7C5CFF", color: "white", border: "none", borderRadius: "16px", fontFamily: "'Outfit', system-ui", fontSize: "15px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" },
-      btnWa: { width: "100%", padding: "16px", background: "#25D366", color: "white", border: "none", borderRadius: "16px", fontFamily: "'Outfit', system-ui", fontSize: "15px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" },
+      btnGreen: { width: "100%", padding: "16px", background: "#1A6B5E", color: "white", border: "none", borderRadius: "16px", fontSize: "15px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" },
+      btnWa: { width: "100%", padding: "16px", background: "#25D366", color: "white", border: "none", borderRadius: "16px", fontSize: "15px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" },
+      btnPlan: { width: "100%", padding: "14px", background: "transparent", color: "#5FE0C0", border: "1.5px solid rgba(95,224,192,0.3)", borderRadius: "16px", fontSize: "14px", fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" },
     };
 
-    // ── PASO 1: Tu resultado ──────────────────────────────────────────────────
+    // ── PASO 1: Tu diagnóstico ────────────────────────────────────────────────
     if (postStep === 1) return (
-      <div style={S.screen}>
-        <div style={S.progressBar}><div style={S.progressFill(33)} /></div>
-        <div style={S.header}>
-          <div style={S.greeting}>
-            {nombre ? <>{nombre}, <span style={{ color: "#C4B5FD" }}>encontramos cosas importantes</span> en tu diagnóstico</> : <>Encontramos <span style={{ color: "#C4B5FD" }}>cosas importantes</span> en tu diagnóstico</>}
-          </div>
-          <p style={{ ...S.subtext, marginTop: "8px" }}>Revisamos 6 áreas de tu vida. Esto es lo que vemos hoy.</p>
-        </div>
+      <div style={R.screen}>
+        <div style={R.track}><div style={R.fill(33)} /></div>
 
-        <div style={{ padding: "20px 24px 0", display: "flex", flexDirection: "column", gap: "10px" }}>
-          {dimsOrdenadas.map(d => {
+        {/* Hero summary */}
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ padding: "22px 20px 0" }}>
+          <div style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#5FE0C0", marginBottom: "8px" }}>
+            Tu diagnóstico
+          </div>
+          <div style={R.title}>
+            {nombre ? <>{nombre}, esto es <span style={{ color: "#5FE0C0" }}>lo que vemos hoy</span></> : <>Esto es <span style={{ color: "#5FE0C0" }}>lo que vemos hoy</span></>}
+          </div>
+          <p style={R.sub}>Analizamos 6 áreas de tu vida. Revisalas de mayor a menor urgencia.</p>
+
+          {/* Semáforo resumen */}
+          <div style={{ display: "flex", gap: "8px", marginTop: "16px", flexWrap: "wrap" as const }}>
+            {nRojo > 0 && <div style={R.pill("rojo")}>🔴 {nRojo} {nRojo === 1 ? "urgente" : "urgentes"}</div>}
+            {nAmarillo > 0 && <div style={R.pill("amarillo")}>🟡 {nAmarillo} {nAmarillo === 1 ? "requiere atención" : "requieren atención"}</div>}
+            {nVerde > 0 && <div style={R.pill("verde")}>🟢 {nVerde} {nVerde === 1 ? "bien" : "bien"}</div>}
+          </div>
+        </motion.div>
+
+        {/* Dimension cards with stagger */}
+        <div style={{ padding: "16px 20px 0", display: "flex", flexDirection: "column", gap: "9px", flex: 1, overflowY: "auto" as const }}>
+          {dimsOrdenadas.map((d, i) => {
             const color = results.perDim[d.id]?.color || "verde";
-            const labelMap = { rojo: "Urgente", amarillo: "Atención", verde: "Bien" };
-            const descMap = { rojo: "Necesitás apoyo urgente acá", amarillo: "Hay margen para mejorar", verde: "Vas bien en esta área" };
+            const severity = results.perDim[d.id]?.severity || 0;
+            const labelMap: Record<string, string> = { rojo: "Urgente", amarillo: "Atención", verde: "Bien" };
+            const descMap: Record<string, string> = { rojo: "Necesitás apoyo en esta área", amarillo: "Puede mejorar con apoyo", verde: "Vas bien acá" };
             return (
-              <div key={d.id} style={S.dimCard(color)}>
+              <motion.div key={d.id} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.07 }} style={R.card(color)}>
                 <span style={{ fontSize: "22px", flexShrink: 0 }}>{d.emoji}</span>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontFamily: "'Outfit', system-ui", fontSize: "14px", fontWeight: 700, color: "#F0EEFF" }}>{d.name}</div>
-                  <div style={{ fontSize: "11px", color: "#9B8EC4", marginTop: "2px" }}>{descMap[color]}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: "14px", fontWeight: 700, color: "#E8F5F3" }}>{d.name}</div>
+                  <div style={{ marginTop: "5px", height: "4px", background: "rgba(255,255,255,0.1)", borderRadius: "2px", overflow: "hidden" }}>
+                    <div style={{ height: "100%", borderRadius: "2px", width: `${severity}%`,
+                      background: color === "rojo" ? "#EF4444" : color === "amarillo" ? "#F59E0B" : "#22A97A",
+                      transition: "width 0.8s ease" }} />
+                  </div>
+                  <div style={{ fontSize: "11px", color: "#6BA8A0", marginTop: "4px" }}>{descMap[color]}</div>
                 </div>
-                <div style={S.badge(color)}>{labelMap[color]}</div>
-              </div>
+                <div style={{ fontSize: "10px", fontWeight: 800, letterSpacing: "0.04em", padding: "3px 10px", borderRadius: "20px", flexShrink: 0,
+                  background: color === "rojo" ? "rgba(239,68,68,0.15)" : color === "amarillo" ? "rgba(245,158,11,0.15)" : "rgba(34,169,122,0.15)",
+                  color: color === "rojo" ? "#FCA5A5" : color === "amarillo" ? "#FCD34D" : "#5FE0C0" }}>
+                  {labelMap[color]}
+                </div>
+              </motion.div>
             );
           })}
         </div>
 
-        <div style={{ padding: "24px", marginTop: "auto" }}>
-          <button style={S.btnPrimary} onClick={() => setPostStep(2)}>Ver qué hacer primero →</button>
+        <div style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "10px" }}>
+          <button style={R.btnGreen} onClick={() => setPostStep(2)}>Ver qué hacer primero →</button>
         </div>
       </div>
     );
 
-    // ── PASO 2: Tu próximo paso ───────────────────────────────────────────────
+    // ── PASO 2: Primer paso concreto ──────────────────────────────────────────
     if (postStep === 2) return (
-      <div style={S.screen}>
-        <div style={S.progressBar}><div style={S.progressFill(66)} /></div>
-        <div style={S.header}>
-          <div style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#F59E0B", marginBottom: "8px" }}>Esta semana</div>
-          <div style={S.greeting}>Lo más importante que podés hacer ahora</div>
-          <p style={{ ...S.subtext, marginTop: "6px" }}>Empezar por acá puede cambiar bastante tu situación.</p>
-        </div>
+      <div style={R.screen}>
+        <div style={R.track}><div style={R.fill(66)} /></div>
+
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} style={{ padding: "22px 20px 0" }}>
+          <div style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#F59E0B", marginBottom: "8px" }}>Esta semana · Paso 1</div>
+          <div style={R.title}>Lo más importante que podés hacer ahora</div>
+          <p style={R.sub}>Empezar por acá puede cambiar bastante tu situación.</p>
+        </motion.div>
 
         {primeraAccion && (
-          <div style={{ margin: "20px 24px 0", background: "#FDF8F0", borderRadius: "20px", overflow: "hidden" }}>
-            <div style={{ background: "#F59E0B", padding: "16px 18px", display: "flex", alignItems: "center", gap: "10px" }}>
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+            style={{ margin: "18px 20px 0", background: "#0F2820", border: "1px solid rgba(34,169,122,0.2)", borderRadius: "20px", overflow: "hidden" }}>
+            {/* Card header */}
+            <div style={{ padding: "14px 18px", background: "rgba(34,169,122,0.12)", borderBottom: "1px solid rgba(34,169,122,0.15)", display: "flex", alignItems: "center", gap: "10px" }}>
               <span style={{ fontSize: "24px" }}>{primeraAccion.emoji}</span>
-              <span style={{ fontFamily: "'Outfit', system-ui", fontSize: "13px", fontWeight: 800, color: "#1E1040", textTransform: "uppercase" as const, letterSpacing: "0.05em" }}>{primeraAccion.dimensionName} · Paso 1</span>
+              <div>
+                <div style={{ fontSize: "11px", fontWeight: 700, color: "#5FE0C0", textTransform: "uppercase" as const, letterSpacing: "0.08em" }}>{primeraAccion.dimensionName}</div>
+                <div style={{ fontSize: "15px", fontWeight: 800, color: "#E8F5F3", lineHeight: 1.2, marginTop: "2px" }}>{primeraAccion.accionesCorto?.[0]}</div>
+              </div>
             </div>
-            <div style={{ padding: "18px" }}>
-              <div style={{ fontFamily: "'Outfit', system-ui", fontSize: "16px", fontWeight: 800, color: "#1E1040", marginBottom: "6px" }}>{primeraAccion.accionesCorto?.[0]}</div>
-              <div style={{ fontSize: "13px", color: "#4B4068", lineHeight: 1.55, marginBottom: "14px" }}>{primeraAccion.motivo || "Este es el primer paso recomendado para tu situación."}</div>
+            {/* Card body */}
+            <div style={{ padding: "16px 18px" }}>
+              <p style={{ fontSize: "13px", color: "#6BA8A0", lineHeight: 1.6, margin: "0 0 16px" }}>
+                {primeraAccion.motivo || "Este es el primer paso recomendado para tu situación."}
+              </p>
               {primeraAccion.recursos?.[0]?.url ? (
                 <a href={primeraAccion.recursos[0].url} target="_blank" rel="noopener noreferrer"
-                  style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", width: "100%", padding: "12px", background: "#5C40C0", color: "white", borderRadius: "12px", fontFamily: "'Outfit', system-ui", fontSize: "14px", fontWeight: 700, textDecoration: "none" }}>
+                  style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "12px", background: "#1A6B5E", color: "white", borderRadius: "12px", fontSize: "14px", fontWeight: 700, textDecoration: "none" }}>
                   🔗 {primeraAccion.recursos[0].nombre || "Ir al recurso"}
                 </a>
               ) : (
-                <button onClick={() => setLocation("/prioridades")} style={{ width: "100%", padding: "12px", background: "#5C40C0", color: "white", border: "none", borderRadius: "12px", fontFamily: "'Outfit', system-ui", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>
+                <button onClick={() => setLocation("/prioridades")}
+                  style={{ width: "100%", padding: "12px", background: "#1A6B5E", color: "white", border: "none", borderRadius: "12px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>
                   Ver todos los pasos →
                 </button>
               )}
             </div>
-          </div>
+          </motion.div>
         )}
 
-        <div style={{ textAlign: "center", fontSize: "12px", color: "#9B8EC4", padding: "14px 24px 0" }}>
-          <span onClick={() => setPostStep(3)} style={{ color: "#C4B5FD", fontWeight: 600, cursor: "pointer" }}>Saltear este paso →</span>
-        </div>
-
-        <div style={{ padding: "24px", marginTop: "auto" }}>
-          <button style={S.btnPrimary} onClick={() => setPostStep(3)}>Seguir →</button>
+        <div style={{ padding: "20px", marginTop: "auto", display: "flex", flexDirection: "column", gap: "10px" }}>
+          <button style={R.btnGreen} onClick={() => setPostStep(3)}>Seguir →</button>
+          <button onClick={() => setPostStep(3)} style={{ background: "none", border: "none", color: "#6BA8A0", fontSize: "12px", cursor: "pointer", padding: "4px" }}>
+            Saltear este paso
+          </button>
         </div>
       </div>
     );
 
-    // ── PASO 3: Korai te acompaña ─────────────────────────────────────────────
+    // ── PASO 3: WhatsApp + plan ───────────────────────────────────────────────
     return (
-      <div style={S.screen}>
-        <div style={S.progressBar}><div style={S.progressFill(100)} /></div>
+      <div style={R.screen}>
+        <div style={R.track}><div style={R.fill(100)} /></div>
 
-        <div style={{ margin: "24px 24px 0", background: "linear-gradient(135deg, #3B1FA8 0%, #5C40C0 50%, #7C5CFF 100%)", borderRadius: "24px", padding: "28px 22px", position: "relative", overflow: "hidden" }}>
-          <div style={{ position: "absolute", top: "-30px", right: "-30px", width: "140px", height: "140px", background: "rgba(255,255,255,0.05)", borderRadius: "50%" }} />
-          <div style={{ width: "52px", height: "52px", background: "rgba(255,255,255,0.15)", borderRadius: "16px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "26px", marginBottom: "14px" }}>🌱</div>
-          <div style={{ fontFamily: "'Outfit', system-ui", fontSize: "20px", fontWeight: 800, color: "white", lineHeight: 1.2, marginBottom: "8px" }}>
+        {/* Hero card */}
+        <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.05 }}
+          style={{ margin: "20px 20px 0", background: "linear-gradient(135deg, #0F3D33 0%, #1A6B5E 60%, #22A97A 100%)", borderRadius: "24px", padding: "26px 22px", position: "relative", overflow: "hidden" }}>
+          <div style={{ position: "absolute", top: "-40px", right: "-40px", width: "160px", height: "160px", background: "rgba(255,255,255,0.04)", borderRadius: "50%" }} />
+          <div style={{ position: "absolute", bottom: "-20px", left: "-20px", width: "100px", height: "100px", background: "rgba(255,255,255,0.03)", borderRadius: "50%" }} />
+          <div style={{ width: "48px", height: "48px", background: "rgba(255,255,255,0.15)", borderRadius: "14px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "24px", marginBottom: "14px" }}>🌱</div>
+          <div style={{ fontSize: "20px", fontWeight: 800, color: "white", lineHeight: 1.25, marginBottom: "8px" }}>
             {nombre ? `No estás sola en esto, ${nombre}` : "No estás solo/a en esto"}
           </div>
-          <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.7)", lineHeight: 1.5 }}>Un equipo de Korai te va a acompañar en los próximos pasos. Te contactamos por WhatsApp.</div>
-        </div>
+          <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.72)", lineHeight: 1.55 }}>
+            Korai te va a acompañar con recursos concretos y seguimiento personalizado.
+          </div>
+        </motion.div>
 
-        <div style={{ padding: "20px 24px 0" }}>
-          <div style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#9B8EC4", marginBottom: "14px" }}>Qué pasa ahora</div>
+        {/* Timeline */}
+        <div style={{ padding: "20px 20px 0" }}>
+          <div style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase" as const, color: "#6BA8A0", marginBottom: "16px" }}>Qué pasa ahora</div>
           {[
-            { when: "Hoy", icon: "💬", text: "Te llega tu plan personalizado por WhatsApp" },
+            { when: "Hoy", icon: "💬", text: "Recibís tu plan personalizado por WhatsApp" },
             { when: "Esta semana", icon: "🤝", text: "Korai te escribe para ver cómo avanzás" },
             { when: "En 7 días", icon: "🎯", text: "Seguimiento de tus avances y nuevas oportunidades" },
           ].map((item, i) => (
-            <div key={i} style={{ display: "flex", gap: "14px", marginBottom: i < 2 ? "18px" : 0, position: "relative" }}>
-              {i < 2 && <div style={{ position: "absolute", left: "15px", top: "30px", bottom: "-18px", width: "1px", background: "rgba(255,255,255,0.1)" }} />}
-              <div style={{ width: "30px", height: "30px", borderRadius: "50%", background: "rgba(124,92,255,0.15)", border: "1px solid rgba(124,92,255,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", flexShrink: 0, position: "relative", zIndex: 1 }}>{item.icon}</div>
+            <motion.div key={i} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.08 }}
+              style={{ display: "flex", gap: "14px", marginBottom: i < 2 ? "18px" : 0, position: "relative" }}>
+              {i < 2 && <div style={{ position: "absolute", left: "15px", top: "30px", bottom: "-18px", width: "1px", background: "rgba(95,224,192,0.1)" }} />}
+              <div style={{ width: "30px", height: "30px", borderRadius: "50%", background: "rgba(34,169,122,0.12)", border: "1px solid rgba(34,169,122,0.25)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13px", flexShrink: 0, position: "relative", zIndex: 1 }}>{item.icon}</div>
               <div>
-                <div style={{ fontSize: "10px", fontWeight: 700, color: "#C4B5FD", textTransform: "uppercase" as const, letterSpacing: "0.08em", marginBottom: "3px" }}>{item.when}</div>
-                <div style={{ fontSize: "13px", color: "#F0EEFF", lineHeight: 1.4 }}>{item.text}</div>
+                <div style={{ fontSize: "10px", fontWeight: 700, color: "#5FE0C0", textTransform: "uppercase" as const, letterSpacing: "0.08em", marginBottom: "3px" }}>{item.when}</div>
+                <div style={{ fontSize: "13px", color: "#C8E8E4", lineHeight: 1.4 }}>{item.text}</div>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
 
-        <div style={{ padding: "24px", marginTop: "auto", display: "flex", flexDirection: "column", gap: "10px" }}>
+        {/* CTAs */}
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}
+          style={{ padding: "20px", marginTop: "auto", display: "flex", flexDirection: "column", gap: "10px" }}>
           {esOportunai ? (
-            <div style={{ padding: "14px 16px", borderRadius: "14px", background: "#f0fdf4", border: "2px solid #86efac", display: "flex", alignItems: "center", gap: "10px" }}>
+            <div style={{ padding: "14px 16px", borderRadius: "14px", background: "rgba(34,169,122,0.12)", border: "1.5px solid rgba(34,169,122,0.3)", display: "flex", alignItems: "center", gap: "10px" }}>
               <span style={{ fontSize: "22px" }}>✅</span>
-              <p style={{ margin: 0, color: "#16a34a", fontWeight: 800, fontSize: "14px" }}>Tu diagnóstico fue enviado a OportunAI</p>
+              <p style={{ margin: 0, color: "#5FE0C0", fontWeight: 700, fontSize: "14px" }}>Tu diagnóstico fue enviado a OportunAI</p>
             </div>
           ) : (
-            <button style={S.btnWa} onClick={() => {
+            <button style={R.btnWa} onClick={() => {
               const msg = `Hola Korai, terminé mi diagnóstico.\nMi nombre es ${nombre}\nDNI: ${ctx.dni || ""}\nQuiero recibir mi plan de acción y comenzar este proceso de acompañamiento con vos.`;
               const encoded = encodeURIComponent(msg);
               const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
@@ -820,11 +862,14 @@ export default function Survey() {
               <span style={{ fontSize: "20px" }}>💬</span> Recibir mi plan por WhatsApp
             </button>
           )}
+          <button style={R.btnPlan} onClick={() => setLocation("/prioridades")}>
+            📋 Ver mi plan completo
+          </button>
           <button onClick={() => { localStorage.removeItem("korai_user_answers"); localStorage.removeItem("korai_user_plan_v1"); localStorage.removeItem("korai_user_sello_v1"); localStorage.removeItem("korai_context"); setLocation("/"); }}
-            style={{ background: "none", border: "none", color: "#9B8EC4", fontSize: "12px", cursor: "pointer", padding: "4px" }}>
+            style={{ background: "none", border: "none", color: "#4A7A74", fontSize: "12px", cursor: "pointer", padding: "4px" }}>
             Salir
           </button>
-        </div>
+        </motion.div>
       </div>
     );
   }
